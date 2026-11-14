@@ -83,3 +83,29 @@ class UploadStatusUpdateView(generics.UpdateAPIView):
             event__organizer=self.request.user,
             is_deleted=False
         )
+
+class UploadDeleteView(generics.DestroyAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Upload.objects.filter(
+            event__public_id=self.kwargs['public_id'],
+            event__organizer=self.request.user,
+            is_deleted=False
+        )
+
+    def perform_destroy(self, instance):
+        instance.is_deleted = True
+        instance.save()
+
+class GuestEventGalleryView(generics.ListAPIView):
+    serializer_class = UploadSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        return Upload.objects.filter(
+            event__public_id=self.kwargs['public_id'],
+            event__view_permission__in=['public', 'link'],
+            status='approved',
+            is_deleted=False
+        )
