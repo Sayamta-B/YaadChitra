@@ -30,3 +30,8 @@ class UploadStatusUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Upload
         fields = ['status']
+
+class GuestUploadCaptionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Upload
+        fields = ['caption']

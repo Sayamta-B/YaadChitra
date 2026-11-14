@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import GuestUploadView, EventUploadListView, UploadDetailView, UploadStatusUpdateView, UploadDeleteView, GuestEventGalleryView
+from .views import GuestUploadView, EventUploadListView, UploadDetailView, UploadStatusUpdateView, UploadDeleteView, GuestEventGalleryView, GuestUploadCaptionUpdateView
 
 urlpatterns = [
     path('events/<str:public_id>/', GuestUploadView.as_view(), name='guest-upload'),
@@ -9,4 +9,5 @@ urlpatterns = [
     path('events/<str:public_id>/gallery/<int:pk>/delete/', UploadDeleteView.as_view(), name='upload-delete'),
 
     path('events/<str:public_id>/gallery/public/', GuestEventGalleryView.as_view(), name='guest-event-gallery'),
+    path('events/<str:public_id>/gallery/<int:pk>/caption/', GuestUploadCaptionUpdateView.as_view(), name='guest-upload-caption-update'),
 ]

@@ -35,3 +35,9 @@ class EventGuestSerializer(serializers.ModelSerializer):
         model = EventGuest
         fields = ['id', 'name', 'created_at']
         read_only_fields = ['id', 'created_at']
+
+class GuestRegistrationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventGuest
+        fields = ['id', 'name', 'access_token', 'created_at']
+        read_only_fields = ['id', 'access_token', 'created_at']

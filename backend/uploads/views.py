@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from events.models import Event, EventGuest
 from .models import Upload
-from .serializers import UploadSerializer, UploadStatusUpdateSerializer
+from .serializers import UploadSerializer, UploadStatusUpdateSerializer, GuestUploadCaptionSerializer
 
 
 # Find the event using its UUID.
@@ -107,5 +107,16 @@ class GuestEventGalleryView(generics.ListAPIView):
             event__public_id=self.kwargs['public_id'],
             event__view_permission__in=['public', 'link'],
             status='approved',
+            is_deleted=False
+        )
+
+class GuestUploadCaptionUpdateView(generics.UpdateAPIView):
+    serializer_class = GuestUploadCaptionSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        return Upload.objects.filter(
+            event__public_id=self.kwargs['public_id'],
+            uploaded_by_id=self.request.data.get('guest_id'),
             is_deleted=False
         )

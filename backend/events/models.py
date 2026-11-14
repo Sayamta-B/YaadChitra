@@ -1,4 +1,5 @@
 import uuid
+import secrets
 
 from django.db import models
 from django.conf import settings
@@ -37,9 +38,13 @@ class Event(models.Model):
         ordering = ['-start_datetime']
 
 
-class EventGuest(models.Model):
+class EventGuest(models.Model):  
+    def generate_guest_token():
+        return secrets.token_urlsafe(32)
+  
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='guests')
     name = models.CharField(max_length=255)
+    access_token = models.CharField(max_length=64, unique=True, default=generate_guest_token, editable=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -5,7 +5,7 @@ from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIV
 from rest_framework.permissions import IsAuthenticated, AllowAny
 
 from .models import Event, EventGuest
-from .serializers import EventSerializer, EventGuestSerializer
+from .serializers import EventSerializer, EventGuestSerializer, GuestRegistrationSerializer
 
 class EventListCreateView(ListCreateAPIView):
     serializer_class = EventSerializer
@@ -45,7 +45,7 @@ class PublicEventListView(generics.ListAPIView):
         return Event.objects.filter(view_permission='public')
 
 class GuestRegistrationView(generics.CreateAPIView):
-    serializer_class = EventGuestSerializer
+    serializer_class = GuestRegistrationSerializer
     permission_classes = [AllowAny]
 
     def perform_create(self, serializer):
@@ -54,6 +54,7 @@ class GuestRegistrationView(generics.CreateAPIView):
             public_id=self.kwargs['public_id'],
             view_permission__in=['public', 'link']
         )
+
         serializer.save(event=event)
 
 class EventGuestListView(generics.ListAPIView):
