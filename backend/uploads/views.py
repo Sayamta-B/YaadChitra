@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from events.models import Event, EventGuest
 from .models import Upload
-from .serializers import UploadSerializer
+from .serializers import UploadSerializer, UploadStatusUpdateSerializer
 
 
 # Find the event using its UUID.
@@ -69,6 +69,17 @@ class UploadDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return Upload.objects.filter(
+            event__organizer=self.request.user,
+            is_deleted=False
+        )
+
+class UploadStatusUpdateView(generics.UpdateAPIView):
+    serializer_class = UploadStatusUpdateSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Upload.objects.filter(
+            event__public_id=self.kwargs['public_id'],
             event__organizer=self.request.user,
             is_deleted=False
         )

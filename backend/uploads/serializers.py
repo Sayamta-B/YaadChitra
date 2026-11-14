@@ -13,7 +13,6 @@ class UploadSerializer(serializers.ModelSerializer):
             'upload_type',
             'file_size',
             'status',
-            'is_approved',
             'is_deleted',
             'created_at',
         ]
@@ -23,7 +22,11 @@ class UploadSerializer(serializers.ModelSerializer):
             'name',
             'file_size',
             'status',
-            'is_approved',
             'is_deleted',
             'created_at',
         ]
+
+class UploadStatusUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Upload
+        fields = ['status']
