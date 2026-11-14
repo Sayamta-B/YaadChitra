@@ -7,6 +7,13 @@ class Upload(models.Model):
         VIDEO = "video", "Video"
         OTHER = "other", "Other"
 
+    class UploadStatus(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    status = models.CharField(max_length=20, choices=UploadStatus.choices, default=UploadStatus.PENDING)
+
     event = models.ForeignKey('events.Event', on_delete=models.CASCADE, related_name='uploads')
     uploaded_by = models.ForeignKey('events.EventGuest', on_delete=models.SET_NULL, null=True, blank=True, related_name='uploads')
     
@@ -17,7 +24,6 @@ class Upload(models.Model):
     upload_type = models.CharField(max_length=20, choices=UploadType.choices, default=UploadType.OTHER)
     file_size = models.PositiveIntegerField()
 
-    is_approved = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)

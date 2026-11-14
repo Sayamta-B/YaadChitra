@@ -10,14 +10,14 @@ class UploadAdmin(admin.ModelAdmin):
         'uploaded_by',
         'upload_type',
         'file_size',
-        'is_approved',
+        'status',
         'is_deleted',
         'created_at',
     )
 
     list_filter = (
         'upload_type',
-        'is_approved',
+        'status',
         'is_deleted',
         'created_at',
     )
@@ -36,7 +36,7 @@ class UploadAdmin(admin.ModelAdmin):
     )
 
     list_editable = (
-        'is_approved',
+        'status',
         'is_deleted',
     )
 
