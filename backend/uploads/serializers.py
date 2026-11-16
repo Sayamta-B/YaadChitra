@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Upload
+from .models import Upload, UploadAnalysis
 
 
 class UploadSerializer(serializers.ModelSerializer):
@@ -35,3 +35,16 @@ class GuestUploadCaptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Upload
         fields = ['caption']
+
+class UploadAnalysisSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UploadAnalysis
+        fields = [
+            'id',
+            'analysis_type',
+            'status',
+            'result',
+            'created_at'
+        ]
+
+        read_only_fields = fields

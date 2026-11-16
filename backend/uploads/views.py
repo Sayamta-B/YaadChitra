@@ -7,8 +7,8 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from events.models import Event, EventGuest
-from .models import Upload
-from .serializers import UploadSerializer, UploadStatusUpdateSerializer, GuestUploadCaptionSerializer
+from .models import Upload, UploadAnalysis
+from .serializers import UploadSerializer, UploadStatusUpdateSerializer, GuestUploadCaptionSerializer, UploadAnalysisSerializer
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from events.authentication import GuestTokenAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -268,3 +268,18 @@ class UploadCaptionUpdateView(generics.UpdateAPIView):
             event__organizer=uploader,
             uploaded_by__isnull=True
         )
+
+
+# Upload Analysis
+class UploadAnalysisListView(generics.ListAPIView):
+    serializer_class = UploadAnalysisSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return UploadAnalysis.objects.filter(
+            upload__id=self.kwargs['pk'],
+            upload__event__public_id=self.kwargs['public_id'],
+            upload__event__organizer=self.request.user,
+            upload__is_deleted=False
+        )
+

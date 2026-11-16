@@ -13,6 +13,9 @@ from .views import (
     UploadStatusUpdateView,
     UploadDeleteView,
     UploadCaptionUpdateView,
+
+
+    UploadAnalysisListView,
     )
 
 urlpatterns = [
@@ -30,4 +33,7 @@ urlpatterns = [
     path('events/<str:public_id>/gallery/<int:pk>/delete/', UploadDeleteView.as_view(), name='upload-delete'),
 
     path('events/<str:public_id>/gallery/<int:pk>/caption/', UploadCaptionUpdateView.as_view(), name='guest-upload-caption-update'),
+
+
+    path('events/<str:public_id>/gallery/<int:pk>/analysis/', UploadAnalysisListView.as_view(), name='upload-analysis-list'),
 ]
