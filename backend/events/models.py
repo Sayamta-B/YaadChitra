@@ -19,6 +19,7 @@ class Event(models.Model):
     organizer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='events')
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
+    cover_image = models.ImageField(upload_to='event_covers/', null=True, blank=True)
     public_id =models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 
     start_datetime = models.DateTimeField()

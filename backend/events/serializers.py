@@ -10,6 +10,7 @@ class EventSerializer(serializers.ModelSerializer):
             'public_id',
             'title',
             'description',
+            'cover_image',
             'start_datetime',
             'upload_expiry',
             'view_permission',
