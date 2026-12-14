@@ -12,11 +12,10 @@ class RegisterSerializer(serializers.ModelSerializer):
         extra_kwargs={
             'username':{'required':True},
             'email':{'required':True},
-            'password':{'required':True},
             'first_name':{'required':True},
             'last_name':{'required':True},
             'phone_number':{'required':True},
-            'email':{'required':True},
+            'password':{'required':True},
         }
 
     def create(self, validated_data):

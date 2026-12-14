@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useAuth } from '../../context/useAuth'
-import { fieldErrorsFrom, rootErrorFrom } from '../../utils/errors'
+import { classifyAuthError } from '../../utils/errors'
 import Button from '../../components/ui/Button'
 
 const inputClass = 'input input-bordered w-full'
@@ -13,11 +13,17 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [username, setUsername] = useState('')
+  // Prefilled when arriving here after registration-auto-login failed.
+  const stateUsername = (location.state as { username?: unknown } | null)
+    ?.username
+  const [username, setUsername] = useState(
+    typeof stateUsername === 'string' ? stateUsername : '',
+  )
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [rootError, setRootError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const inFlightRef = useRef(false)
 
   const fromState = (location.state as { from?: unknown } | null)?.from
   const from =
@@ -27,20 +33,27 @@ export default function LoginPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (inFlightRef.current) {
+      return
+    }
     setFieldErrors({})
     setRootError(null)
+    inFlightRef.current = true
     setSubmitting(true)
     try {
       await login({ username, password })
       toast.success('Welcome back')
       navigate(from, { replace: true })
     } catch (error) {
-      setFieldErrors(fieldErrorsFrom(error))
+      const classified = classifyAuthError(error)
+      setFieldErrors(classified.fields)
       setRootError(
-        rootErrorFrom(error) ??
-          'Could not log in. Check your username and password.',
+        classified.kind === 'validation'
+          ? (classified.message ?? 'Please check the highlighted fields.')
+          : (classified.message ?? 'Could not log in. Please try again.'),
       )
     } finally {
+      inFlightRef.current = false
       setSubmitting(false)
     }
   }
@@ -68,6 +81,7 @@ export default function LoginPage() {
               autoComplete="username"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
+              disabled={submitting}
               required
             />
             {fieldErrors.username && (
@@ -84,6 +98,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              disabled={submitting}
               required
             />
             {fieldErrors.password && (

@@ -15,6 +15,18 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * A 2xx response whose body does not match the shape the caller requires.
+ * Thrown at API boundaries (see `src/api/auth.ts`) instead of casting
+ * unchecked data and trusting it.
+ */
+export class UnexpectedResponseError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'UnexpectedResponseError'
+  }
+}
+
 interface ApiFetchOptions {
   method?: string
   body?: unknown

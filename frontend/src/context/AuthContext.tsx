@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import {
-  login as apiLogin,
-  logout as apiLogout,
-  refreshTokens,
-  register as apiRegister,
-} from '../api/auth'
+import { login as apiLogin, logout as apiLogout, refreshTokens } from '../api/auth'
+import { registerAndLogin as runRegisterAndLogin } from './registerAndLogin'
 import { AuthContext } from './auth-context'
 import type { AuthContextValue } from './auth-context'
 import type { LoginPayload, RegisterPayload } from '../types/auth'
@@ -95,12 +91,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerAndLogin = useCallback(
     async (payload: RegisterPayload) => {
-      await apiRegister(payload)
-      const tokens = await apiLogin({
-        username: payload.username,
-        password: payload.password,
-      })
-      storeTokens(tokens.access, tokens.refresh)
+      const result = await runRegisterAndLogin(payload)
+      // Only a validated, authenticated outcome establishes a session.
+      // Registration failures throw; `registered-login-failed` stores nothing.
+      if (result.outcome === 'authenticated') {
+        storeTokens(result.tokens.access, result.tokens.refresh)
+      }
+      return result
     },
     [storeTokens],
   )
