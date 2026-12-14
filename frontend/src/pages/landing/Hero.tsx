@@ -1,5 +1,7 @@
 import { Camera, Heart, Image as ImageIcon, Images } from 'lucide-react'
+import { useNavigate } from 'react-router'
 import Button from '../../components/ui/Button'
+import { useAuth } from '../../context/useAuth'
 
 const photoPlaceholders = [
   {
@@ -25,6 +27,18 @@ const photoPlaceholders = [
 ]
 
 export default function Hero() {
+  const { isAuthenticated, isLoading } = useAuth()
+  const navigate = useNavigate()
+
+  const handleCreateEvent = () => {
+    if (isAuthenticated || isLoading) {
+      // Let ProtectedRoute decide/redirect if the session turns out stale.
+      navigate('/organizer')
+    } else {
+      navigate('/login', { state: { from: '/organizer' } })
+    }
+  }
+
   return (
     <section className="overflow-hidden">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
@@ -39,7 +53,7 @@ export default function Hero() {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button size="lg" href="#">
+            <Button size="lg" onClick={handleCreateEvent}>
               Create your event
             </Button>
             <Button size="lg" variant="outline" href="#">

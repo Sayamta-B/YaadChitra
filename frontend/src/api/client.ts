@@ -3,14 +3,58 @@ const rawBaseUrl =
 
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '')
 
-export async function apiFetch<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`)
+export class ApiError extends Error {
+  status: number
+  data: unknown
 
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status} ${response.statusText}`)
+  constructor(status: number, statusText: string, data: unknown) {
+    super(`Request failed: ${status} ${statusText}`)
+    this.name = 'ApiError'
+    this.status = status
+    this.data = data
+  }
+}
+
+interface ApiFetchOptions {
+  method?: string
+  body?: unknown
+  /** Bearer access token; when set, sent as `Authorization: Bearer <token>`. */
+  token?: string | null
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options: ApiFetchOptions = {},
+): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`
   }
 
-  return (await response.json()) as T
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  })
+
+  const text = await response.text()
+  let data: unknown = null
+  if (text) {
+    try {
+      data = JSON.parse(text) as unknown
+    } catch {
+      data = null
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(response.status, response.statusText, data)
+  }
+
+  return data as T
 }
 
 /**
