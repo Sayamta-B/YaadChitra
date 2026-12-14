@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { getPublicEvent } from '../../api/events'
 import { resolveMediaUrl } from '../../api/client'
 import { formatEventDate } from '../../utils/date'
+import EventSharePanel from '../../components/qr/EventSharePanel'
 import type { PublicEvent } from '../../types/event'
 
 interface PublicEventDetailModalProps {
@@ -80,7 +81,7 @@ export default function PublicEventDetailModal({
         }
       }}
     >
-      <div className="modal-box max-w-2xl overflow-hidden p-0">
+      <div className="modal-box relative max-w-2xl overflow-hidden p-0">
         <button
           type="button"
           className="btn btn-circle btn-sm absolute top-3 right-3 z-10 bg-base-100/90 shadow-sm"
@@ -90,6 +91,7 @@ export default function PublicEventDetailModal({
           <X className="size-4" />
         </button>
 
+        <div className="max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain">
         {publicId !== null && isPending && (
           <div className="flex items-center justify-center px-6 py-24">
             <span className="loading loading-spinner loading-lg text-primary" />
@@ -121,6 +123,7 @@ export default function PublicEventDetailModal({
               <p className="text-sm font-medium text-primary">
                 {formatEventDate(event.start_datetime)}
               </p>
+
               <h3 className="mt-1 text-2xl font-bold tracking-tight">
                 {event.title}
               </h3>
@@ -130,6 +133,14 @@ export default function PublicEventDetailModal({
                   {event.description}
                 </p>
               )}
+
+              <div className="mt-6">
+                <EventSharePanel
+                  variant="compact"
+                  publicId={event.public_id}
+                  eventTitle={event.title}
+                />
+              </div>
 
               <dl className="mt-6 divide-y divide-base-200 border-y border-base-200">
                 {permissionLabel(event).map((row) => (
@@ -145,6 +156,7 @@ export default function PublicEventDetailModal({
             </div>
           </>
         )}
+        </div>
       </div>
     </dialog>
   )
