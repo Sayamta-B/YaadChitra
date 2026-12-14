@@ -3,6 +3,7 @@ import Footer from '../../components/layout/Footer'
 import Hero from './Hero'
 import Features from './Features'
 import HowItWorks from './HowItWorks'
+import PublicEventsSection from './PublicEventsSection'
 import Faq from './Faq'
 
 export default function LandingPage() {
@@ -13,6 +14,7 @@ export default function LandingPage() {
         <Hero />
         <Features />
         <HowItWorks />
+        <PublicEventsSection />
         <Faq />
       </main>
       <Footer />
