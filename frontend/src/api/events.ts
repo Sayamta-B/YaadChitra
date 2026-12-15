@@ -1,5 +1,10 @@
 import { apiFetch } from './client'
-import type { PublicEvent } from '../types/event'
+import type { OrganizerEvent, PublicEvent } from '../types/event'
+
+/** The signed-in organizer's own events, with per-event upload/guest counts. */
+export function getOrganizerEvents(token: string): Promise<OrganizerEvent[]> {
+  return apiFetch<OrganizerEvent[]>('/api/events/', { token })
+}
 
 export function getPublicEvents(): Promise<PublicEvent[]> {
   return apiFetch<PublicEvent[]>('/api/events/public/')

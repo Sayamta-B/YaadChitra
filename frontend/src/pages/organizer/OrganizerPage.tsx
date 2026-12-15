@@ -1,18 +1,57 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import { getOrganizerEvents } from '../../api/events'
 import { useAuth } from '../../context/useAuth'
-import Button from '../../components/ui/Button'
+import DashboardTab from './DashboardTab'
+import OrganizerNavbar from './OrganizerNavbar'
+import type { OrganizerTab } from './OrganizerNavbar'
+import { summarizeOrganizerEvents } from './dashboardSummary'
+
+function PlaceholderPanel({
+  title,
+  message,
+}: {
+  title: string
+  message: string
+}) {
+  return (
+    <div>
+      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+      <div className="mt-6 rounded-box border border-base-200 bg-base-100 p-10 text-center shadow-sm">
+        <p className="text-base-content/60">{message}</p>
+      </div>
+    </div>
+  )
+}
 
 /**
- * Placeholder shown after login. The real organizer dashboard (event list,
- * create-event form, QR share panel) replaces this in the next step; for now
- * it proves the auth guard, session persistence, and logout work.
+ * Organizer shell at /organizer. Dashboard / Events / Profile are local
+ * tabs (no routing yet); the dashboard summarises the organizer's events
+ * from GET /api/events/, whose per-event counts the backend annotates.
  */
 export default function OrganizerPage() {
-  const { logout } = useAuth()
+  const { logout, getAccessToken } = useAuth()
   const navigate = useNavigate()
+  const [activeTab, setActiveTab] = useState<OrganizerTab>('dashboard')
   const [loggingOut, setLoggingOut] = useState(false)
+
+  const token = getAccessToken()
+
+  const eventsQuery = useQuery({
+    queryKey: ['organizer-events', token],
+    queryFn: () => getOrganizerEvents(token as string),
+    enabled: token !== null,
+  })
+
+  const summary = useMemo(
+    () =>
+      eventsQuery.data
+        ? summarizeOrganizerEvents(eventsQuery.data)
+        : undefined,
+    [eventsQuery.data],
+  )
 
   const handleLogout = async () => {
     setLoggingOut(true)
@@ -22,19 +61,56 @@ export default function OrganizerPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-base-200 px-4 py-16">
-      <div className="w-full max-w-md rounded-3xl bg-base-100 p-8 text-center shadow-sm">
-        <h1 className="text-2xl font-bold tracking-tight">Organizer</h1>
-        <p className="mt-3 text-base-content/60">
-          You&apos;re logged in. Your events dashboard is coming in the next
-          step.
-        </p>
-        <div className="mt-6">
-          <Button variant="outline" onClick={handleLogout} loading={loggingOut}>
-            Log out
-          </Button>
-        </div>
-      </div>
-    </main>
+    <div className="min-h-screen bg-base-200">
+      <OrganizerNavbar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onLogout={handleLogout}
+        loggingOut={loggingOut}
+      />
+
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+        {activeTab === 'dashboard' && (
+          <div
+            role="tabpanel"
+            id="organizer-panel-dashboard"
+            aria-labelledby="organizer-tab-dashboard"
+          >
+            <DashboardTab
+              summary={summary}
+              isLoading={eventsQuery.isLoading}
+              error={eventsQuery.error}
+              onRetry={() => void eventsQuery.refetch()}
+            />
+          </div>
+        )}
+
+        {activeTab === 'events' && (
+          <div
+            role="tabpanel"
+            id="organizer-panel-events"
+            aria-labelledby="organizer-tab-events"
+          >
+            <PlaceholderPanel
+              title="Events"
+              message="Your events will appear here. Event management is coming soon."
+            />
+          </div>
+        )}
+
+        {activeTab === 'profile' && (
+          <div
+            role="tabpanel"
+            id="organizer-panel-profile"
+            aria-labelledby="organizer-tab-profile"
+          >
+            <PlaceholderPanel
+              title="Profile"
+              message="Your profile settings will appear here. Coming soon."
+            />
+          </div>
+        )}
+      </main>
+    </div>
   )
 }

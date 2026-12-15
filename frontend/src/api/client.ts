@@ -29,6 +29,10 @@ export class UnexpectedResponseError extends Error {
 
 interface ApiFetchOptions {
   method?: string
+  /**
+   * JSON-serializable body, or `FormData` for file uploads (sent as-is so
+   * the browser sets the multipart boundary; no Content-Type is forced).
+   */
   body?: unknown
   /** Bearer access token; when set, sent as `Authorization: Bearer <token>`. */
   token?: string | null
