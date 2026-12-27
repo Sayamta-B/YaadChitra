@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, File, Play } from 'lucide-react'
+import { ArrowLeft, File, Play, Settings as SettingsIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../../context/useAuth'
 import { getOrganizerEvent } from '../../api/events'
@@ -22,6 +22,7 @@ import {
 import type { UploadStatusFilter } from './mediaFilters'
 import UploadModerationActions, { UploadStatusBadge } from './UploadControls'
 import UploadPreviewModal from './UploadPreviewModal'
+import EventSettingsModal from './EventSettingsModal'
 
 const FILTER_LABELS: Record<UploadStatusFilter, string> = {
   all: 'All',
@@ -199,6 +200,7 @@ export default function OrganizerEventPage() {
   const [filter, setFilter] = useState<UploadStatusFilter>('all')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Upload | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const eventQuery = useQuery({
     queryKey: ['organizer-event', token, publicId],
@@ -318,6 +320,16 @@ export default function OrganizerEventPage() {
             event={event}
             backTo="/organizer?tab=events"
             backLabel="Back to events"
+            topRightAction={
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Event settings"
+                className="btn btn-circle border-0 bg-base-100/90 shadow-sm backdrop-blur hover:bg-base-100"
+              >
+                <SettingsIcon size={20} aria-hidden />
+              </button>
+            }
           />
 
           <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
@@ -412,7 +424,15 @@ export default function OrganizerEventPage() {
                 )}
               </section>
             </div>
+
           </main>
+
+          <EventSettingsModal
+            event={event}
+            token={token}
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+          />
           </>
         ) : null}
 

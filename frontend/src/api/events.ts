@@ -52,6 +52,45 @@ export function getOrganizerEvent(
   )
 }
 
+/**
+ * Update an organizer's event. Scalar fields go as JSON so a cleared
+ * `upload_expiry` can be sent as explicit `null` (DRF rejects the empty
+ * string multipart forms would produce, and omitting the field would keep
+ * the old deadline). A replacement cover is sent afterwards as its own
+ * multipart PATCH, since file data cannot ride along with a JSON body.
+ */
+export async function updateOrganizerEvent(
+  token: string,
+  publicId: string,
+  payload: CreateEventPayload,
+): Promise<OrganizerEvent> {
+  const path = `/api/events/${encodeURIComponent(publicId)}/`
+  const updated = await apiFetch<OrganizerEvent>(path, {
+    method: 'PATCH',
+    token,
+    body: {
+      title: payload.title,
+      description: payload.description,
+      start_datetime: payload.start_datetime,
+      upload_expiry: payload.upload_expiry,
+      view_permission: payload.view_permission,
+      upload_permission: payload.upload_permission,
+      require_approval: payload.require_approval,
+    },
+  })
+
+  if (!payload.cover_image) {
+    return updated
+  }
+  const formData = new FormData()
+  formData.append('cover_image', payload.cover_image)
+  return apiFetch<OrganizerEvent>(path, {
+    method: 'PATCH',
+    token,
+    body: formData,
+  })
+}
+
 export function getPublicEvents(): Promise<PublicEvent[]> {
   return apiFetch<PublicEvent[]>('/api/events/public/')
 }

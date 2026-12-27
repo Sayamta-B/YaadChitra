@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ChevronLeft } from 'lucide-react'
 import { resolveMediaUrl } from '../../api/client'
@@ -8,13 +9,20 @@ interface EventHeroProps {
   event: PublicEvent
   backTo: string
   backLabel: string
+  /** Optional action rendered as a floating button at the hero's top-right. */
+  topRightAction?: ReactNode
 }
 
 /**
  * Full-width event banner: cover image (or warm gradient) with the date,
  * title, and description overlaid, plus a floating circular back button.
  */
-export default function EventHero({ event, backTo, backLabel }: EventHeroProps) {
+export default function EventHero({
+  event,
+  backTo,
+  backLabel,
+  topRightAction,
+}: EventHeroProps) {
   const coverUrl = resolveMediaUrl(event.cover_image)
 
   return (
@@ -39,6 +47,11 @@ export default function EventHero({ event, backTo, backLabel }: EventHeroProps) 
       >
         <ChevronLeft size={22} aria-hidden />
       </Link>
+      {topRightAction && (
+        <div className="absolute top-4 right-4 z-10 sm:top-6 sm:right-6">
+          {topRightAction}
+        </div>
+      )}
       <div className="absolute inset-x-0 bottom-0">
         <div className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
           <p className="text-sm font-medium text-white/80">
