@@ -1,9 +1,43 @@
 import { apiFetch } from './client'
-import type { OrganizerEvent, PublicEvent } from '../types/event'
+import type {
+  CreateEventPayload,
+  OrganizerEvent,
+  PublicEvent,
+} from '../types/event'
 
 /** The signed-in organizer's own events, with per-event upload/guest counts. */
 export function getOrganizerEvents(token: string): Promise<OrganizerEvent[]> {
   return apiFetch<OrganizerEvent[]>('/api/events/', { token })
+}
+
+/**
+ * Create an event for the signed-in organizer. Always sent as multipart
+ * form data so an optional cover image can ride along in the same request;
+ * empty optional fields are omitted rather than sent blank.
+ */
+export function createOrganizerEvent(
+  token: string,
+  payload: CreateEventPayload,
+): Promise<OrganizerEvent> {
+  const formData = new FormData()
+  formData.append('title', payload.title)
+  formData.append('description', payload.description)
+  if (payload.cover_image) {
+    formData.append('cover_image', payload.cover_image)
+  }
+  formData.append('start_datetime', payload.start_datetime)
+  if (payload.upload_expiry !== null) {
+    formData.append('upload_expiry', payload.upload_expiry)
+  }
+  formData.append('view_permission', payload.view_permission)
+  formData.append('upload_permission', payload.upload_permission)
+  formData.append('require_approval', String(payload.require_approval))
+
+  return apiFetch<OrganizerEvent>('/api/events/', {
+    method: 'POST',
+    token,
+    body: formData,
+  })
 }
 
 export function getPublicEvents(): Promise<PublicEvent[]> {

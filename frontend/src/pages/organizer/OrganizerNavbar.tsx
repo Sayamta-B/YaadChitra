@@ -10,7 +10,10 @@ interface TabItem {
   icon: LucideIcon
 }
 
-/** Local tabs only — no routing/links yet, so these are plain buttons. */
+/**
+ * Local tabs only — plain buttons, but switching updates `?tab=` in
+ * `OrganizerPage` so the selected tab survives a refresh.
+ */
 const tabs: TabItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'events', label: 'Events', icon: CalendarDays },

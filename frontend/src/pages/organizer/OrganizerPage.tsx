@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { getOrganizerEvents } from '../../api/events'
 import { useAuth } from '../../context/useAuth'
 import DashboardTab from './DashboardTab'
+import EventsTab from './EventsTab'
 import OrganizerNavbar from './OrganizerNavbar'
 import type { OrganizerTab } from './OrganizerNavbar'
 import { summarizeOrganizerEvents } from './dashboardSummary'
@@ -26,16 +27,35 @@ function PlaceholderPanel({
   )
 }
 
+const TAB_PARAM = 'tab'
+
+function organizerTabFromParam(value: string | null): OrganizerTab {
+  return value === 'events' || value === 'profile' ? value : 'dashboard'
+}
+
 /**
  * Organizer shell at /organizer. Dashboard / Events / Profile are local
- * tabs (no routing yet); the dashboard summarises the organizer's events
- * from GET /api/events/, whose per-event counts the backend annotates.
+ * tabs kept in the `?tab=` query param (no param = dashboard) so the
+ * selected tab survives a refresh; the dashboard summarises the
+ * organizer's events from GET /api/events/, whose per-event counts the
+ * backend annotates.
  */
 export default function OrganizerPage() {
   const { logout, getAccessToken } = useAuth()
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState<OrganizerTab>('dashboard')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = organizerTabFromParam(searchParams.get(TAB_PARAM))
   const [loggingOut, setLoggingOut] = useState(false)
+
+  const handleTabChange = (tab: OrganizerTab) => {
+    const next = new URLSearchParams(searchParams)
+    if (tab === 'dashboard') {
+      next.delete(TAB_PARAM)
+    } else {
+      next.set(TAB_PARAM, tab)
+    }
+    setSearchParams(next)
+  }
 
   const token = getAccessToken()
 
@@ -64,7 +84,7 @@ export default function OrganizerPage() {
     <div className="min-h-screen bg-base-200">
       <OrganizerNavbar
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         onLogout={handleLogout}
         loggingOut={loggingOut}
       />
@@ -91,9 +111,12 @@ export default function OrganizerPage() {
             id="organizer-panel-events"
             aria-labelledby="organizer-tab-events"
           >
-            <PlaceholderPanel
-              title="Events"
-              message="Your events will appear here. Event management is coming soon."
+            <EventsTab
+              events={eventsQuery.data}
+              isLoading={eventsQuery.isLoading}
+              error={eventsQuery.error}
+              onRetry={() => void eventsQuery.refetch()}
+              token={token}
             />
           </div>
         )}
