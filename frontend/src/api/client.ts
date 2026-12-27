@@ -36,6 +36,11 @@ interface ApiFetchOptions {
   body?: unknown
   /** Bearer access token; when set, sent as `Authorization: Bearer <token>`. */
   token?: string | null
+  /**
+   * Guest access token; when set, sent as `Authorization: Guest <token>`.
+   * Mutually exclusive with `token` (guest scheme wins if both are set).
+   */
+  guestToken?: string | null
 }
 
 export async function apiFetch<T>(
@@ -46,7 +51,9 @@ export async function apiFetch<T>(
   if (options.body !== undefined && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json'
   }
-  if (options.token) {
+  if (options.guestToken) {
+    headers.Authorization = `Guest ${options.guestToken}`
+  } else if (options.token) {
     headers.Authorization = `Bearer ${options.token}`
   }
 

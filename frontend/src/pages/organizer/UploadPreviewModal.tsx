@@ -8,20 +8,27 @@ import UploadModerationActions, { UploadStatusBadge } from './UploadControls'
 
 interface UploadPreviewModalProps {
   upload: Upload | null
-  busy: boolean
+  /** True while a moderation mutation for this upload is in flight. */
+  busy?: boolean
   onClose: () => void
-  onStatusChange: (upload: Upload, status: UploadStatus) => void
-  onDeleteRequest: (upload: Upload) => void
+  /**
+   * Moderation callbacks. When both are omitted the preview is read-only
+   * (guest gallery); when both are set, approve/reject/delete actions show.
+   */
+  onStatusChange?: (upload: Upload, status: UploadStatus) => void
+  onDeleteRequest?: (upload: Upload) => void
 }
 
-/** Full-size preview of one upload, with moderation actions. */
+/** Full-size preview of one upload, with moderation actions when provided. */
 export default function UploadPreviewModal({
   upload,
-  busy,
+  busy = false,
   onClose,
   onStatusChange,
   onDeleteRequest,
 }: UploadPreviewModalProps) {
+  const showModerationActions =
+    onStatusChange !== undefined && onDeleteRequest !== undefined
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -105,14 +112,16 @@ export default function UploadPreviewModal({
                 {formatFileSize(upload.file_size)}
               </p>
 
-              <div className="mt-4">
-                <UploadModerationActions
-                  upload={upload}
-                  busy={busy}
-                  onStatusChange={onStatusChange}
-                  onDeleteRequest={onDeleteRequest}
-                />
-              </div>
+              {showModerationActions && (
+                <div className="mt-4">
+                  <UploadModerationActions
+                    upload={upload}
+                    busy={busy}
+                    onStatusChange={onStatusChange}
+                    onDeleteRequest={onDeleteRequest}
+                  />
+                </div>
+              )}
             </div>
           </>
         )}

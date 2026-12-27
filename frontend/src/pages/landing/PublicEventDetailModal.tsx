@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { X } from 'lucide-react'
 import { getPublicEvent } from '../../api/events'
 import { resolveMediaUrl } from '../../api/client'
@@ -133,6 +134,15 @@ export default function PublicEventDetailModal({
                   {event.description}
                 </p>
               )}
+
+              <div className="mt-6">
+                <Link
+                  to={`/e/${encodeURIComponent(event.public_id)}`}
+                  className="btn btn-primary"
+                >
+                  Join event
+                </Link>
+              </div>
 
               <div className="mt-6">
                 <EventSharePanel

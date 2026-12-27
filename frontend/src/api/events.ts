@@ -4,6 +4,7 @@ import type {
   OrganizerEvent,
   PublicEvent,
 } from '../types/event'
+import type { GuestSession } from '../types/guest'
 
 /** The signed-in organizer's own events, with per-event upload/guest counts. */
 export function getOrganizerEvents(token: string): Promise<OrganizerEvent[]> {
@@ -58,5 +59,20 @@ export function getPublicEvents(): Promise<PublicEvent[]> {
 export function getPublicEvent(publicId: string): Promise<PublicEvent> {
   return apiFetch<PublicEvent>(
     `/api/events/public/${encodeURIComponent(publicId)}/`,
+  )
+}
+
+/**
+ * Register a guest name for an event and get back their session, including
+ * the access token used for guest uploads. Each call creates a new guest,
+ * so callers should persist the result (see `utils/guestSession`).
+ */
+export function registerGuest(
+  publicId: string,
+  name: string,
+): Promise<GuestSession> {
+  return apiFetch<GuestSession>(
+    `/api/events/${encodeURIComponent(publicId)}/guests/`,
+    { method: 'POST', body: { name } },
   )
 }

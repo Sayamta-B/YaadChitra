@@ -4,6 +4,7 @@ import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import OrganizerPage from './pages/organizer/OrganizerPage'
 import OrganizerEventPage from './pages/organizer/OrganizerEventPage'
+import GuestEventPage from './pages/guest/GuestEventPage'
 import ProtectedRoute from './routes/ProtectedRoute'
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
           </ProtectedRoute>
         }
       />
+      <Route path="/e/:publicId" element={<GuestEventPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

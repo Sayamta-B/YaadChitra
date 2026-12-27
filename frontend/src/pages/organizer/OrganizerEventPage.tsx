@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, ChevronLeft, File, Play } from 'lucide-react'
+import { ArrowLeft, File, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../../context/useAuth'
 import { getOrganizerEvent } from '../../api/events'
@@ -9,6 +9,7 @@ import { deleteUpload, getEventUploads, updateUploadStatus } from '../../api/upl
 import { ApiError, resolveMediaUrl } from '../../api/client'
 import Button from '../../components/ui/Button'
 import EventSharePanel from '../../components/qr/EventSharePanel'
+import EventHero from '../../components/events/EventHero'
 import { formatEventDate } from '../../utils/date'
 import { formatFileSize } from '../../utils/format'
 import { rootErrorFrom } from '../../utils/errors'
@@ -218,8 +219,6 @@ export default function OrganizerEventPage() {
     uploads.find((upload) => upload.id === selectedId) ?? null
   const event = eventQuery.data
 
-  const coverUrl = event ? resolveMediaUrl(event.cover_image) : null
-
   const invalidateUploadData = async () => {
     await Promise.all([
       queryClient.invalidateQueries({
@@ -315,43 +314,11 @@ export default function OrganizerEventPage() {
         </main>
       ) : event ? (
         <>
-          <section className="relative">
-            {coverUrl ? (
-              <img
-                src={coverUrl}
-                alt={event.title}
-                className="h-[52vh] max-h-[520px] min-h-[340px] w-full object-cover"
-              />
-            ) : (
-              <div className="h-[52vh] max-h-[520px] min-h-[340px] w-full bg-gradient-to-br from-amber-200 via-rose-200 to-orange-100" />
-            )}
-            <div
-              className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent"
-              aria-hidden
-            />
-            <Link
-              to="/organizer?tab=events"
-              aria-label="Back to events"
-              className="btn btn-circle absolute top-4 left-4 z-10 border-0 bg-base-100/90 shadow-sm backdrop-blur hover:bg-base-100 sm:top-6 sm:left-6"
-            >
-              <ChevronLeft size={22} aria-hidden />
-            </Link>
-            <div className="absolute inset-x-0 bottom-0">
-              <div className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
-                <p className="text-sm font-medium text-white/80">
-                  {formatEventDate(event.start_datetime)}
-                </p>
-                <h1 className="mt-1 text-3xl font-bold tracking-tight text-balance text-white sm:text-5xl">
-                  {event.title}
-                </h1>
-                {event.description && (
-                  <p className="mt-3 line-clamp-3 max-w-3xl whitespace-pre-line text-white/85">
-                    {event.description}
-                  </p>
-                )}
-              </div>
-            </div>
-          </section>
+          <EventHero
+            event={event}
+            backTo="/organizer?tab=events"
+            backLabel="Back to events"
+          />
 
           <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">

@@ -28,6 +28,51 @@ export function updateUploadStatus(
   )
 }
 
+/** The public gallery: approved uploads only, no auth required. */
+export function getGuestGallery(publicId: string): Promise<Upload[]> {
+  return apiFetch<Upload[]>(`${eventUploadsPath(publicId)}/gallery/public/`)
+}
+
+/** Upload one file as a guest (multipart; caption may be empty). */
+export function createGuestUpload(
+  guestToken: string,
+  publicId: string,
+  file: File,
+  caption: string,
+): Promise<Upload> {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('caption', caption)
+  return apiFetch<Upload>(`${eventUploadsPath(publicId)}/`, {
+    method: 'POST',
+    guestToken,
+    body: formData,
+  })
+}
+
+/** The signed-in guest's own uploads for this event, in any status. */
+export function getMyGuestUploads(
+  guestToken: string,
+  publicId: string,
+): Promise<Upload[]> {
+  return apiFetch<Upload[]>(`${eventUploadsPath(publicId)}/my-uploads/`, {
+    guestToken,
+  })
+}
+
+/** Edit the caption of one of the guest's own uploads. */
+export function updateGuestUploadCaption(
+  guestToken: string,
+  publicId: string,
+  uploadId: number,
+  caption: string,
+): Promise<Upload> {
+  return apiFetch<Upload>(
+    `${eventUploadsPath(publicId)}/gallery/${uploadId}/caption/`,
+    { method: 'PATCH', guestToken, body: { caption } },
+  )
+}
+
 /** Soft-delete an upload (organizer only); it disappears from all galleries. */
 export function deleteUpload(
   token: string,
