@@ -56,7 +56,11 @@ export default function Hero() {
             <Button size="lg" onClick={handleCreateEvent}>
               Create your event
             </Button>
-            <Button size="lg" variant="outline" href="#public-events">
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => navigate('/join')}
+            >
               Join as guest
             </Button>
           </div>
