@@ -40,6 +40,17 @@ export function createOrganizerEvent(
   })
 }
 
+/** One of the signed-in organizer's own events (404 if it isn't theirs). */
+export function getOrganizerEvent(
+  token: string,
+  publicId: string,
+): Promise<OrganizerEvent> {
+  return apiFetch<OrganizerEvent>(
+    `/api/events/${encodeURIComponent(publicId)}/`,
+    { token },
+  )
+}
+
 export function getPublicEvents(): Promise<PublicEvent[]> {
   return apiFetch<PublicEvent[]>('/api/events/public/')
 }

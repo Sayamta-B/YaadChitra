@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import {
   CalendarDays,
   Hourglass,
@@ -68,6 +69,13 @@ function EventCard({ event }: { event: OrganizerEvent }) {
             </span>
           )}
         </div>
+        <Link
+          to={`/organizer/events/${encodeURIComponent(event.public_id)}`}
+          className="btn btn-primary btn-sm mt-4"
+        >
+          <Images size={16} aria-hidden />
+          View uploads
+        </Link>
       </div>
     </article>
   )
