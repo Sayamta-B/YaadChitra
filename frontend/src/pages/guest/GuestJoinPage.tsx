@@ -9,73 +9,61 @@ import {
   Square,
   Upload,
 } from 'lucide-react'
+import type { IScannerControls } from '@zxing/browser'
 import Button from '../../components/ui/Button'
 import { parseEventJoinInput } from '../../utils/guestJoin'
 
 /**
- * Minimal structural view of the native `BarcodeDetector` API, which is not
- * in TypeScript's DOM lib yet and is unavailable in some browsers (Firefox,
- * Safari). Callers must feature-detect via `getBarcodeDetectorCtor`.
+ * QR decoding uses ZXing (`@zxing/browser`, loaded lazily on demand) rather
+ * than the native `BarcodeDetector` API, whose availability and QR-format
+ * support vary by browser/OS build. Camera access itself still requires a
+ * secure context (HTTPS or localhost) in every browser.
  */
-interface DetectedBarcode {
-  rawValue: string
-}
-
-interface BarcodeDetectorLike {
-  detect: (source: CanvasImageSource) => Promise<DetectedBarcode[]>
-}
-
-type BarcodeDetectorCtor = new (options?: {
-  formats?: string[]
-}) => BarcodeDetectorLike
-
-function getBarcodeDetectorCtor(): BarcodeDetectorCtor | null {
-  const ctor = (window as unknown as { BarcodeDetector?: unknown })
-    .BarcodeDetector
-  return typeof ctor === 'function' ? (ctor as BarcodeDetectorCtor) : null
-}
-
-function createBarcodeDetector(): BarcodeDetectorLike | null {
-  const Ctor = getBarcodeDetectorCtor()
-  if (!Ctor) {
-    return null
+function cameraErrorMessage(error: unknown): string {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    return 'Camera access needs a secure connection (HTTPS or localhost). Open this page over HTTPS, or paste the event link below.'
   }
-  try {
-    return new Ctor({ formats: ['qr_code'] })
-  } catch {
-    try {
-      return new Ctor()
-    } catch {
-      return null
+  if (error instanceof DOMException) {
+    if (error.name === 'NotAllowedError') {
+      return 'Camera permission was denied. Allow camera access in your browser settings, or paste the event link below.'
+    }
+    if (
+      error.name === 'NotFoundError' ||
+      error.name === 'OverconstrainedError'
+    ) {
+      return 'No camera was found on this device. You can upload a QR picture or paste the event link below.'
     }
   }
+  return 'Could not access the camera. You can upload a QR picture or paste the event link below.'
 }
 
 export default function GuestJoinPage() {
   const navigate = useNavigate()
   const videoRef = useRef<HTMLVideoElement>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const detectingRef = useRef(false)
+  const controlsRef = useRef<IScannerControls | null>(null)
   const navigatedRef = useRef(false)
+  const scanSessionRef = useRef(0)
+  const lastInvalidCodeRef = useRef<string | null>(null)
 
   const [linkInput, setLinkInput] = useState('')
   const [linkError, setLinkError] = useState<string | null>(null)
   const [scanError, setScanError] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
   const [decodingImage, setDecodingImage] = useState(false)
-  const [detectorSupported] = useState(() => getBarcodeDetectorCtor() !== null)
-
-  const stopStream = useCallback(() => {
-    streamRef.current?.getTracks().forEach((track) => track.stop())
-    streamRef.current = null
-  }, [])
 
   const stopCamera = useCallback(() => {
-    stopStream()
+    scanSessionRef.current += 1
+    controlsRef.current?.stop()
+    controlsRef.current = null
     setScanning(false)
-  }, [stopStream])
+  }, [])
 
-  useEffect(() => stopStream, [stopStream])
+  useEffect(() => {
+    return () => {
+      controlsRef.current?.stop()
+      controlsRef.current = null
+    }
+  }, [])
 
   const goToEvent = useCallback(
     (rawValue: string): boolean => {
@@ -91,64 +79,61 @@ export default function GuestJoinPage() {
     [navigate, stopCamera],
   )
 
-  // Poll frames while the camera is running until a QR code is found.
-  useEffect(() => {
-    if (!scanning) {
+  const startCamera = async () => {
+    setScanError(null)
+    lastInvalidCodeRef.current = null
+    const video = videoRef.current
+    if (!video) {
       return
     }
-    const detector = createBarcodeDetector()
-    if (!detector) {
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setScanError(cameraErrorMessage(null))
       return
     }
-    const timer = window.setInterval(() => {
-      const video = videoRef.current
-      if (!video || video.readyState < 2 || detectingRef.current) {
-        return
-      }
-      detectingRef.current = true
-      detector
-        .detect(video)
-        .then((codes) => {
-          const rawValue = codes[0]?.rawValue
-          if (rawValue && !goToEvent(rawValue)) {
+
+    const session = ++scanSessionRef.current
+    setScanning(true)
+    // Let the video element become visible before ZXing attaches the stream.
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve())
+    })
+
+    try {
+      const { BrowserQRCodeReader } = await import('@zxing/browser')
+      const reader = new BrowserQRCodeReader()
+      const controls = await reader.decodeFromConstraints(
+        { video: { facingMode: 'environment' }, audio: false },
+        video,
+        (result) => {
+          if (!result) {
+            return
+          }
+          const rawValue = result.getText()
+          if (
+            !goToEvent(rawValue) &&
+            lastInvalidCodeRef.current !== rawValue
+          ) {
+            lastInvalidCodeRef.current = rawValue
             setScanError(
               "That QR code isn't a YaadChitra event link. Try another one.",
             )
           }
-        })
-        .catch(() => {
-          // A single failed frame (e.g. motion blur) shouldn't stop scanning.
-        })
-        .finally(() => {
-          detectingRef.current = false
-        })
-    }, 350)
-    return () => window.clearInterval(timer)
-  }, [scanning, goToEvent])
-
-  const startCamera = async () => {
-    setScanError(null)
-    if (!detectorSupported) {
-      setScanError(
-        'QR scanning is not supported in this browser. Upload a QR picture or paste the event link below.',
+        },
       )
-      return
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      })
-      streamRef.current = stream
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-        await videoRef.current.play().catch(() => undefined)
+      // The user may have stopped the camera while ZXing was starting up.
+      if (scanSessionRef.current !== session) {
+        controls.stop()
+        return
       }
-      setScanning(true)
-    } catch {
-      stopStream()
-      setScanError(
-        'Could not access the camera. Allow camera permission (a secure HTTPS or localhost connection is required), or paste the event link below.',
-      )
+      controlsRef.current = controls
+    } catch (error) {
+      if (scanSessionRef.current !== session) {
+        return
+      }
+      controlsRef.current?.stop()
+      controlsRef.current = null
+      setScanning(false)
+      setScanError(cameraErrorMessage(error))
     }
   }
 
@@ -161,32 +146,23 @@ export default function GuestJoinPage() {
       return
     }
     setScanError(null)
-    if (!detectorSupported) {
-      setScanError(
-        'QR scanning is not supported in this browser. Paste the event link below instead.',
-      )
-      return
-    }
     setDecodingImage(true)
+    const objectUrl = URL.createObjectURL(file)
     try {
-      const detector = createBarcodeDetector()
-      if (!detector) {
-        throw new Error('BarcodeDetector unavailable')
-      }
-      const bitmap = await createImageBitmap(file)
-      const codes = await detector.detect(bitmap)
-      bitmap.close()
-      const rawValue = codes[0]?.rawValue
-      if (!rawValue || !goToEvent(rawValue)) {
+      const { BrowserQRCodeReader } = await import('@zxing/browser')
+      const reader = new BrowserQRCodeReader()
+      const result = await reader.decodeFromImageUrl(objectUrl)
+      if (!goToEvent(result.getText())) {
         setScanError(
           "Couldn't find an event QR code in that picture. Try a clearer screenshot, or paste the event link below.",
         )
       }
     } catch {
       setScanError(
-        "Couldn't read that picture. Try a clearer screenshot, or paste the event link below.",
+        "Couldn't find an event QR code in that picture. Try a clearer screenshot, or paste the event link below.",
       )
     } finally {
+      URL.revokeObjectURL(objectUrl)
       setDecodingImage(false)
     }
   }
@@ -268,13 +244,6 @@ export default function GuestJoinPage() {
                   <Camera size={16} aria-hidden />
                   Scan with camera
                 </Button>
-                {!detectorSupported && (
-                  <p className="mt-3 text-left text-xs text-base-content/50">
-                    Camera scanning needs a browser with QR detection (such
-                    as Chrome or Edge). You can still upload a QR picture or
-                    paste the link below.
-                  </p>
-                )}
               </>
             )}
             <div className="divider my-6">or</div>
